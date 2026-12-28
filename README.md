@@ -14,7 +14,7 @@ The chart follows the "Body Type" chart on the InBody 370S result sheet. The lin
 | --- | --- | --- |
 | Normal PBF | 10% - 20% | 18% - 28% |
 | Middle of the normal PBF | 15% | 23% |
-| Normal BMI | 18.5 - 25 | 18.5 - 25 |
+| Normal BMI | 18.5 - 24.9 | 18.5 - 24.9 |
 | Standard BMI | 22 | 21.5 |
 
 The PBF ranges are the ones printed on 370S sheets, and the BMI values are the defaults in InBody's manual. They are for adults only, children need different ranges. InBody devices can be set to other values (for example a standard BMI of 21 for women), so a printed sheet may differ slightly.
