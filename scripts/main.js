@@ -1,6 +1,8 @@
 var bmiInput = document.getElementById('bmiInput');
 var pbfInput = document.getElementById('pbfInput');
 var nameInput = document.getElementById('nameInput');
+var maleInput = document.getElementById('maleInput');
+var femaleInput = document.getElementById('femaleInput');
 
 pbfInput.value = 17.5;
 bmiInput.value = 22;
@@ -8,6 +10,16 @@ bmiInput.value = 22;
 const containerWidth = 400;
 const shapeHeight = 100;
 var ratio, fontSize;
+
+// Values at the grid lines of the InBody 370S "Body Type" chart, from its first edge to its last.
+// PBF: normal range is 10-20% for men and 18-28% for women, the line between is the middle of it.
+// BMI: normal range is 18.5-25, the line between is InBody's standard BMI (22 for men, 21.5 for women).
+// The outer cells are two steps of the InBody scale wide, values beyond them stay on the edge. This was measured
+// for the last PBF column and assumed for the others, it only moves the point inside its cell, not to another type.
+const gridLines = {
+    male: { pbf: [0, 10, 15, 20, 30], bmi: [10, 18.5, 22, 25, 35] },
+    female: { pbf: [8, 18, 23, 28, 38], bmi: [10, 18.5, 21.5, 25, 35] }
+};
 
 function onResize() {
     const width = window.innerWidth;
@@ -29,7 +41,7 @@ function onResize() {
         ratio = 0.8
         fontSize = '16px';
     } else { // Mobile phones in portrait mode
-        ratio = 1.2
+        ratio = Math.max(1.2, containerWidth / (width - 20)) // Smaller on very narrow screens so it still fits
         fontSize = '13px';
     }
 
@@ -63,47 +75,46 @@ function setCustomListener(field) {
     });
 }
 
+function getSex() {
+    return femaleInput.checked ? 'female' : 'male';
+}
+
 function drawPoint(pbf, bmi) {
     const point = document.getElementById('point');
-    point.style.left = getPBF(pbf) + 'px';
-    point.style.bottom = getBMI(bmi) + 'px';
+
+    if (pbf === '' || bmi === '') {
+        point.style.display = 'none';
+        return;
+    }
+
+    const lines = gridLines[getSex()];
+    point.style.display = 'block';
+    point.style.left = getPosition(Number(pbf), lines.pbf) + 'px';
+    point.style.bottom = getPosition(Number(bmi), lines.bmi) + 'px';
 }
 
-function getPBF(pbf) {
-    var pbfInPx = 0
+// All cells have the same size, so each one is scaled between its own two grid lines
+function getPosition(value, lines) {
+    const last = lines.length - 1;
+    value = Math.min(Math.max(value, lines[0]), lines[last]);
 
-    if (pbf < 5) {
-        pbf = 5;
-    } else if (pbf > 25) {
-        pbf = 25;
+    let cell = 0;
+    while (cell < last - 1 && value >= lines[cell + 1]) {
+        cell++;
     }
 
-    pbfInPx = 20 * pbf - 100;
-    pbfInPx = pbfInPx / ratio
-    return pbfInPx - 5;
-}
-
-function getBMI(bmi) {
-    var bmiInPx = 0
-
-    if (bmi < 15) {
-        bmi = 15;
-    } else if (bmi > 28) {
-        bmi = 28;
-    }
-
-    if (bmi <= 22) {
-        bmiInPx = (bmi - 15) * 100 / 3.5
-    } else {
-        bmiInPx = (bmi - 22) * 100 / 3 + 200
-    }
-
-    bmiInPx = bmiInPx / ratio
-    return bmiInPx - 5;
+    const position = cell + (value - lines[cell]) / (lines[cell + 1] - lines[cell]);
+    return position * shapeHeight / ratio - 5;
 }
 
 setCustomListener(pbfInput);
 setCustomListener(bmiInput);
+
+[maleInput, femaleInput].forEach(function (input) {
+    input.addEventListener('change', function () {
+        drawPoint(pbfInput.value, bmiInput.value);
+    });
+});
 
 window.addEventListener('resize', onResize);
 onResize();
